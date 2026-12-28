@@ -4,7 +4,7 @@
 
 # YAMUZI UI
 
-**A refined One UI port framework — Based on One UI 9**
+**A clean and optimized port ROM delivering flagship features, smooth performance, and a stable daily experience — Based on One UI 9**
 
 </div>
 
