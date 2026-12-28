@@ -8,8 +8,8 @@ STOCK_CSC="ZTO"
 
 # Source firmware details for download
 MODEL="SM-A166B"
-CSC="ZTO"
-# PORT_FIRMWARE=""  # Deixe vazio para baixar a versão mais recente
+CSC="BOG"
+PORT_FIRMWARE="A166BXXSBEZK3"
 
 # Extra firmware (Optional) details for download
 EXTRA_MODEL="SM-S948B"
