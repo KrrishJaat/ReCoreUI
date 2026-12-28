@@ -1,12 +1,15 @@
-name: Build ReCoreUI from beta firmware
-
+name: Build YAMUZI UI from beta firmware
+run-name: Building YAMUZI UI 9.0 (Beta) > ${{ inputs.device }}
 on:
   workflow_dispatch:
     inputs:
       device:
-        description: 'Choose Objective'
+        description: 'Choose Objective (Galaxy A12s)'
         required: true
-        default: ' '
+        default: 'a12s'
+        type: choice
+        options:
+          - a12s
 
       ota_url:
         description: >
@@ -29,7 +32,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
+        with:
+          ref: 9.0
 
       - name: Free disk space (1/4) – system junk
         run: |
@@ -64,8 +68,7 @@ jobs:
       - name: Disk space check
         run: df -h /
 
-
-      - name: Run ReCoreUI build
+      - name: Run YAMUZI UI build
         run: |
           set -e
 
@@ -79,6 +82,12 @@ jobs:
           echo "Running: $CMD"
           eval "$CMD"
 
+      - name: Upload ROM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YAMUZI-UI-${{ inputs.device }}-9.0-beta
+          path: out/*.zip
+          if-no-files-found: error
 
       - name: Download PixelDrain CLI
         if: ${{ inputs.upload_cloud }}

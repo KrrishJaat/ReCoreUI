@@ -1,12 +1,15 @@
-name: Build ReCoreUI
-run-name: Building ROM > ${{ inputs.device }}
+name: Build YAMUZI UI
+run-name: Building YAMUZI UI 9.0 > ${{ inputs.device }}
 on:
   workflow_dispatch:
     inputs:
       device:
-        description: 'Choose objective'
+        description: 'Choose objective (Galaxy A12s)'
         required: true
-        default: ''
+        default: 'a12s'
+        type: choice
+        options:
+          - a12s
       upload_cloud:
         description: 'Upload ROM to cloud (GoFile)'
         required: false
@@ -20,6 +23,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          ref: 9.0
 
       - name: Free disk space (1/4) - System Junk
         run: |
@@ -54,10 +59,16 @@ jobs:
       - name: Disk Space Check
         run: df -h /
 
-      - name: Run ReCoreUI Build
+      - name: Run YAMUZI UI Build
         run: |
           sudo bash build.sh --build ${{ inputs.device }}
 
+      - name: Upload ROM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YAMUZI-UI-${{ inputs.device }}-9.0
+          path: out/*.zip
+          if-no-files-found: error
 
       - name: Upload ROM to Gofile
         if: inputs.upload_cloud == true
