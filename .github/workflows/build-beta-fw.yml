@@ -33,7 +33,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: 9.0
+          ref: refs/heads/9.0
 
       - name: Free disk space (1/4) – system junk
         run: |
