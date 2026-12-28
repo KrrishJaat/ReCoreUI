@@ -20,7 +20,7 @@ set -o pipefail
 RECOREUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export RECOREUI
 
-ROM_VERSION="8.6"
+ROM_VERSION="9.0"
 
 BETA_ASSERT=0
 BETA_OTA_URL=""
@@ -311,7 +311,7 @@ show_usage()
 {
 cat <<EOF
 
-RECOREUI Build Tool v${ROM_VERSION}
+YAMUZI UI Build Tool v${ROM_VERSION}
 Copyright (c) 2025 Sameer Al Sahab
 
 USAGE:
@@ -324,7 +324,7 @@ COMMANDS:
                             If [device] is not given, a selection menu will appear.
   -c, --clean [option]      Cleanup build artifacts.
   -h, --help                Show usage.
-      --ota-url [link]      Build RECOREUI from a beta firmware source.
+      --ota-url [link]      Build YAMUZI UI from a beta firmware source.
 
 CLEAN OPTIONS:
   -f, --firmware            Remove downloaded firmware files.
