@@ -179,22 +179,56 @@ FETCH_FW() {
 
     (
         cd "$TEMP_DIR" || exit 1
-        local SAMLOADER_ARGS=(
-            download
-            --model "$DEVICE_MODEL"
-            --region "$REGION_CODE"
-        )
 
-        if [[ -n "$REQUESTED_VERSION" ]]; then
-            LOG_INFO "Samloader: downloading requested version $REQUESTED_VERSION"
-            SAMLOADER_ARGS+=(--version "$REQUESTED_VERSION")
-        else
-            LOG_INFO "Samloader: downloading latest firmware"
+        local DL_OK=false
+
+        # Prefer Malu Bifrost FUS downloader (reliable .enc4 decrypt + ZIP output)
+        if command -v python3 >/dev/null 2>&1 && [[ -f "$RECOREUI/scripts/utils/fus_downloader.py" ]]; then
+            LOG_INFO "Malu Bifrost (FUS): downloading firmware for $DEVICE_MODEL ($REGION_CODE)"
+            local FUS_ARGS=(
+                "$RECOREUI/scripts/utils/fus_downloader.py"
+                --model "$DEVICE_MODEL"
+                --region "$REGION_CODE"
+                -o "firmware.zip"
+            )
+            if [[ -n "$REQUESTED_VERSION" ]]; then
+                FUS_ARGS+=(--version "$REQUESTED_VERSION")
+            elif [[ -n "$SIMPLE_VERSION" ]]; then
+                FUS_ARGS+=(--version "$SIMPLE_VERSION")
+            fi
+
+            if python3 "${FUS_ARGS[@]}"; then
+                if [[ -s "firmware.zip" ]]; then
+                    DL_OK=true
+                else
+                    LOG_WARN "FUS downloader finished but firmware.zip is missing/empty"
+                fi
+            else
+                LOG_WARN "Malu Bifrost FUS downloader failed, falling back to samloader"
+                rm -f "firmware.zip"
+            fi
         fi
 
-        SAMLOADER_ARGS+=(-o "firmware.zip")
+        # Fallback: samloader
+        if [[ "$DL_OK" != true ]]; then
+            local SAMLOADER_ARGS=(
+                download
+                --model "$DEVICE_MODEL"
+                --region "$REGION_CODE"
+            )
 
-        "$PREBUILTS/samloader/samloader" "${SAMLOADER_ARGS[@]}"
+            if [[ -n "$REQUESTED_VERSION" ]]; then
+                LOG_INFO "Samloader: downloading requested version $REQUESTED_VERSION"
+                SAMLOADER_ARGS+=(--version "$REQUESTED_VERSION")
+            else
+                LOG_INFO "Samloader: downloading latest firmware"
+            fi
+
+            SAMLOADER_ARGS+=(-o "firmware.zip")
+
+            "$PREBUILTS/samloader/samloader" "${SAMLOADER_ARGS[@]}"
+        fi
+
         unzip "firmware.zip" -d "$FW_OUTPUT_DIR"
         rm -f "firmware.zip"
     )
