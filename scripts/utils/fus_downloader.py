@@ -114,13 +114,13 @@ class FusClient:
         if nonce:
             self.nonce = nonce
         # cookies
-        # urllib folds Set-Cookie badly; use get_all
+        # urllib folds Set-Cookie badly; use get_all (returns None if absent)
         headers = getattr(resp.headers, "get_all", None)
-        set_cookies = headers("Set-Cookie") if headers else []
-        if not set_cookies:
+        if headers:
+            set_cookies = headers("Set-Cookie") or []
+        else:
             raw = resp.headers.get("Set-Cookie")
-            if raw:
-                set_cookies = [raw]
+            set_cookies = [raw] if raw else []
         for header in set_cookies:
             pair = header.split(";", 1)[0].strip()
             if "=" in pair:
