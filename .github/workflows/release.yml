@@ -76,6 +76,28 @@ jobs:
         run: |
           sudo bash build.sh --build ${{ steps.meta.outputs.device }}
 
+      - name: Upload full ROM as workflow artifact (>2GB)
+        uses: actions/upload-artifact@v4
+        with:
+          name: YAMUZI-UI-${{ steps.meta.outputs.device }}-9.0
+          path: out/*.zip
+          if-no-files-found: error
+
+      - name: Split ROM ZIP into <2GB volumes for release
+        run: |
+          mkdir -p release_assets
+          ROM_ZIP=$(ls out/*.zip | head -n 1)
+          if [[ -z "$ROM_ZIP" ]]; then
+            echo "No ROM zip found in out/"
+            exit 1
+          fi
+          BASE_NAME=$(basename "$ROM_ZIP")
+          # GitHub release assets are limited to 2GB each. Store-mode volumes are
+          # fast and can be extracted directly with 7-Zip / WinRAR from .001.
+          7z a -tzip -mx=0 -v1900m "release_assets/${BASE_NAME}" "$ROM_ZIP"
+          (cd release_assets && sha256sum *.zip.* > SHA256SUMS.txt)
+          ls -lh release_assets/
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -88,9 +110,19 @@ jobs:
             - **Based on:** One UI 9 / `SM-A166B` port base
             - **Kernel:** HiggsBoson Kernel 5.10 (`boot.img` + `dtbo.img`)
 
+            ### Downloads & assembling
+            Because the flashable ZIP exceeds GitHub's 2 GB asset limit, the ROM is attached as
+            split volumes: `YAMUZI-UI_*.zip.001`, `.002`, ...
+
+            - **With 7-Zip / WinRAR:** download ALL `.zip.00x` parts into the same folder and open
+              the `.zip.001` file — extraction produces the complete `.zip`.
+            - **Full single ZIP (no split):** available as the build **Artifact**
+              (`YAMUZI-UI-a12s-9.0`) in the workflow run artifacts.
+            - **Integrity:** verify downloads with the attached `SHA256SUMS.txt`.
+
             ### Flash instructions
-            Flash via Odin / Custom Recovery following the device guide.
-          files: out/*.zip
+            Flash via Custom Recovery following the device guide.
+          files: release_assets/*
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
