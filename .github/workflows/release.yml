@@ -1,5 +1,9 @@
 name: YAMUZI UI Release (A12s)
 run-name: Releasing YAMUZI UI 9.0 > ${{ inputs.device || 'a12s' }}
+
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
     inputs:
