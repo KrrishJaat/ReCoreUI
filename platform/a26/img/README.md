@@ -1,4 +1,4 @@
-# Custom kernel images for Galaxy A26 5G (SM-A265B)
+# Custom kernel images for Galaxy A26 5G (SM-A266B)
 #
 # Place the custom kernel images (e.g. HiggsBoson) in this directory:
 #   - boot.img        (required)

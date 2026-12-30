@@ -1,4 +1,4 @@
-# Custom kernel images for Galaxy A17 5G (SM-A175B)
+# Custom kernel images for Galaxy A17 5G (SM-A177B)
 #
 # Place the custom kernel images (e.g. HiggsBoson) in this directory:
 #   - boot.img        (required)

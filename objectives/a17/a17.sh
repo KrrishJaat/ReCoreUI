@@ -4,12 +4,12 @@ PLATFORM="sm4450"
 
 # Source firmware details for download (latest stock firmware of the device itself;
 # leave PORT_FIRMWARE empty to let the downloader fetch the newest version)
-MODEL="SM-A175B"
+MODEL="SM-A177B"
 CSC="B"
 # PORT_FIRMWARE=""
 
 # Stock firmware details for download
-STOCK_MODEL="SM-A175B"
+STOCK_MODEL="SM-A177B"
 STOCK_CSC="B"
 
 # Extra firmware (Optional) details for download
