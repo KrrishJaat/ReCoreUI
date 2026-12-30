@@ -83,7 +83,7 @@ jobs:
           path: out/*.zip
           if-no-files-found: error
 
-      - name: Split ROM ZIP into <2GB volumes for release
+      - name: Split ROM ZIP into <2GB parts for release
         run: |
           mkdir -p release_assets
           ROM_ZIP=$(ls out/*.zip | head -n 1)
@@ -92,10 +92,12 @@ jobs:
             exit 1
           fi
           BASE_NAME=$(basename "$ROM_ZIP")
-          # GitHub release assets are limited to 2GB each. Store-mode volumes are
-          # fast and can be extracted directly with 7-Zip / WinRAR from .001.
-          7z a -tzip -mx=0 -v1900m "release_assets/${BASE_NAME}" "$ROM_ZIP"
-          (cd release_assets && sha256sum *.zip.* > SHA256SUMS.txt)
+          # GitHub release assets are limited to 2GB each -> 1900 MiB parts
+          split -b 1900M -d -a 3 --numeric-suffixes=1 "$ROM_ZIP" "release_assets/${BASE_NAME}."
+          # Checksums of parts and of the original zip
+          ORIG_SHA=$(sha256sum "$ROM_ZIP" | awk '{print $1}')
+          printf '%s  %s\n' "$ORIG_SHA" "$BASE_NAME" > release_assets/ORIGINAL_SHA256.txt
+          (cd release_assets && sha256sum "$BASE_NAME".* > SHA256SUMS.txt)
           ls -lh release_assets/
 
       - name: Create GitHub Release
@@ -112,13 +114,24 @@ jobs:
 
             ### Downloads & assembling
             Because the flashable ZIP exceeds GitHub's 2 GB asset limit, the ROM is attached as
-            split volumes: `YAMUZI-UI_*.zip.001`, `.002`, ...
+            byte-split parts (`.zip.001`, `.zip.002`, ...).
 
-            - **With 7-Zip / WinRAR:** download ALL `.zip.00x` parts into the same folder and open
-              the `.zip.001` file — extraction produces the complete `.zip`.
-            - **Full single ZIP (no split):** available as the build **Artifact**
-              (`YAMUZI-UI-a12s-9.0`) in the workflow run artifacts.
-            - **Integrity:** verify downloads with the attached `SHA256SUMS.txt`.
+            **Reassemble before flashing:**
+
+            - **Linux / macOS:** put all `.001`, `.002`... files in the same folder and run:
+              ```bash
+              cat YAMUZI-UI_*.zip.* > YAMUZI-UI_a12s_v9.0_signed.zip
+              ```
+            - **Windows (CMD):**
+              ```cmd
+              copy /b YAMUZI-UI_a12s_v9.0_signed.zip.001+YAMUZI-UI_a12s_v9.0_signed.zip.002+... YAMUZI-UI_a12s_v9.0_signed.zip
+              ```
+              (list every part with `+` between them, or just use the single-file **Artifact** below)
+
+            - **Full single ZIP (no split needed):** download the build **Artifact**
+              (`YAMUZI-UI-a12s-9.0`) from the workflow run.
+            - **Integrity:** `SHA256SUMS.txt` covers each part; `ORIGINAL_SHA256.txt` is the
+              SHA256 of the reassembled `.zip`.
 
             ### Flash instructions
             Flash via Custom Recovery following the device guide.
