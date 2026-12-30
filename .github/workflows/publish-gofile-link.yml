@@ -20,6 +20,18 @@ on:
         description: 'Release tag to create/update'
         required: true
         default: '9.0-A12s-v1'
+      device_name:
+        description: 'Device name for the release notes'
+        required: true
+        default: 'Galaxy A12s'
+      base_info:
+        description: 'Base/firmware info line (optional)'
+        required: false
+        default: 'One UI 9 / `SM-A166B` port base'
+      kernel_info:
+        description: 'Kernel info line (optional)'
+        required: false
+        default: 'HiggsBoson Kernel 5.10 (`boot.img` + `dtbo.img`)'
       remove_parts:
         description: 'Remove split .zip.00x assets after publishing GoFile link'
         required: true
@@ -100,15 +112,17 @@ jobs:
           ROM_NAME: ${{ steps.gofile.outputs.rom_name }}
           ROM_SHA: ${{ steps.gofile.outputs.rom_sha }}
           TAG: ${{ inputs.tag }}
+          DEVICE_NAME: ${{ inputs.device_name }}
+          BASE_INFO: ${{ inputs.base_info }}
+          KERNEL_INFO: ${{ inputs.kernel_info }}
           REMOVE_PARTS: ${{ inputs.remove_parts }}
         run: |
           {
-            echo "## YAMUZI UI 9.0 — Galaxy A12s"
+            echo "## YAMUZI UI 9.0 — ${DEVICE_NAME}"
             echo ""
-            echo "- **Device:** Galaxy A12s (\`SM-A127M\`, Exynos 850)"
-            echo "- **Based on:** One UI 9 / \`SM-A166B\` port base"
-            echo "- **Kernel:** HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)"
-            echo "- **Display ID:** \`YAMUZI UI 9.0 [CP2A.260605.016.A166BXXSBEZK3]\`"
+            echo "- **Device:** ${DEVICE_NAME}"
+            [[ -n "$BASE_INFO" ]] && echo "- **Based on:** ${BASE_INFO}"
+            [[ -n "$KERNEL_INFO" ]] && echo "- **Kernel:** ${KERNEL_INFO}"
             echo ""
             echo "### Download"
             echo ""
@@ -121,11 +135,11 @@ jobs:
             echo "- Confira com \`SHA256SUMS.txt\` anexado abaixo."
             echo ""
             echo "### Flash"
-            echo "Flash via Custom Recovery seguindo o guia do dispositivo."
+            echo "Flash via Custom Recovery (TWRP) seguindo o guia do dispositivo."
           } > new_body.md
 
-          gh release create "$TAG" --title "YAMUZI UI 9.0 — Galaxy A12s" --notes-file new_body.md 2>/dev/null \
-            || gh release edit "$TAG" --title "YAMUZI UI 9.0 — Galaxy A12s" --notes-file new_body.md
+          gh release create "$TAG" --title "YAMUZI UI 9.0 — ${DEVICE_NAME}" --notes-file new_body.md 2>/dev/null \
+            || gh release edit "$TAG" --title "YAMUZI UI 9.0 — ${DEVICE_NAME}" --notes-file new_body.md
 
           gh release upload "$TAG" release_assets/SHA256SUMS.txt --clobber
 

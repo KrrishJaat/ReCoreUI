@@ -4,12 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       device:
-        description: 'Choose objective (Galaxy A12s)'
+        description: 'Choose objective (Galaxy A12s / A26 5G / A17 5G)'
         required: true
         default: 'a12s'
         type: choice
         options:
           - a12s
+          - a26
+          - a17
       upload_cloud:
         description: 'Upload ROM to cloud (GoFile)'
         required: false

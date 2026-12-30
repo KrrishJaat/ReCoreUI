@@ -1,4 +1,4 @@
-name: YAMUZI UI Release (A12s)
+name: YAMUZI UI Release
 run-name: Releasing YAMUZI UI 9.0 > ${{ inputs.device || 'a12s' }}
 
 permissions:
@@ -8,12 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       device:
-        description: 'Device to release'
+        description: 'Device to release (Galaxy A12s / A26 5G / A17 5G)'
         required: true
         default: 'a12s'
         type: choice
         options:
           - a12s
+          - a26
+          - a17
       tag:
         description: 'Release tag (e.g. 9.0-A12s-v1)'
         required: true
@@ -69,8 +71,27 @@ jobs:
           [[ -z "$DEVICE" ]] && DEVICE="a12s"
           TAG="${{ inputs.tag }}"
           [[ -z "$TAG" ]] && TAG="${GITHUB_REF_NAME}"
+
+          case "$DEVICE" in
+            a12s) DEV_NAME="Galaxy A12s"
+                  DEV_BASE="One UI 9 / \`SM-A166B\` port base"
+                  DEV_KERNEL="HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)" ;;
+            a26)  DEV_NAME="Galaxy A26 5G"
+                  DEV_BASE="Latest \`SM-A265B\` stock firmware"
+                  DEV_KERNEL="Custom kernel (\`platform/a26/img\`)" ;;
+            a17)  DEV_NAME="Galaxy A17 5G"
+                  DEV_BASE="Latest \`SM-A175B\` stock firmware"
+                  DEV_KERNEL="Custom kernel (\`platform/a17/img\`)" ;;
+            *)    DEV_NAME="$DEVICE"
+                  DEV_BASE=""
+                  DEV_KERNEL="" ;;
+          esac
+
           echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "dev_name=$DEV_NAME" >> "$GITHUB_OUTPUT"
+          echo "dev_base=$DEV_BASE" >> "$GITHUB_OUTPUT"
+          echo "dev_kernel=$DEV_KERNEL" >> "$GITHUB_OUTPUT"
 
       - name: Run YAMUZI UI Build
         run: |
@@ -124,16 +145,19 @@ jobs:
       - name: Build release notes body
         env:
           LINK: ${{ steps.gofile.outputs.download_link }}
+          DEV_NAME: ${{ steps.meta.outputs.dev_name }}
+          DEV_BASE: ${{ steps.meta.outputs.dev_base }}
+          DEV_KERNEL: ${{ steps.meta.outputs.dev_kernel }}
         run: |
           ROM_ZIP=$(ls out/*.zip | head -n 1)
           SHA=$(sha256sum "$ROM_ZIP" | awk '{print $1}')
           SIZE=$(ls -lh "$ROM_ZIP" | awk '{print $5}')
           {
-            echo "## YAMUZI UI 9.0 — Galaxy A12s"
+            echo "## YAMUZI UI 9.0 — ${DEV_NAME}"
             echo ""
-            echo "- **Device:** Galaxy A12s (\`SM-A127M\`, Exynos 850)"
-            echo "- **Based on:** One UI 9 / \`SM-A166B\` port base"
-            echo "- **Kernel:** HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)"
+            echo "- **Device:** ${DEV_NAME}"
+            [[ -n "$DEV_BASE" ]] && echo "- **Based on:** ${DEV_BASE}"
+            [[ -n "$DEV_KERNEL" ]] && echo "- **Kernel:** ${DEV_KERNEL}"
             echo ""
             if [[ -n "$LINK" ]]; then
               echo "### Download"
@@ -152,7 +176,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: YAMUZI UI 9.0 — Galaxy A12s
+          name: YAMUZI UI 9.0 — ${{ steps.meta.outputs.dev_name }}
           body_path: release_body.md
           generate_release_notes: true
         env:

@@ -4,12 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       device:
-        description: 'Choose Objective (Galaxy A12s)'
+        description: 'Choose Objective (Galaxy A12s / A26 5G / A17 5G)'
         required: true
         default: 'a12s'
         type: choice
         options:
           - a12s
+          - a26
+          - a17
 
       ota_url:
         description: >
