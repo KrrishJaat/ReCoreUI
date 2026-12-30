@@ -90,6 +90,9 @@ jobs:
           echo "rom_sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "GoFile link: $LINK"
 
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
       - name: Publish GoFile link in the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
