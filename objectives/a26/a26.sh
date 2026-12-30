@@ -5,12 +5,12 @@ PLATFORM="sm6125"
 # Source firmware details for download (latest stock firmware of the device itself;
 # leave PORT_FIRMWARE empty to let the downloader fetch the newest version)
 MODEL="SM-A266B"
-CSC="B"
+CSC="BOG"
 # PORT_FIRMWARE=""
 
 # Stock firmware details for download
 STOCK_MODEL="SM-A266B"
-STOCK_CSC="B"
+STOCK_CSC="BOG"
 
 # Extra firmware (Optional) details for download
 # EXTRA_MODEL=""
