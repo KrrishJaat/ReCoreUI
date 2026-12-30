@@ -15,7 +15,6 @@ on:
         options:
           - a12s
           - a26
-          - a17
       tag:
         description: 'Release tag (e.g. 9.0-A12s-v1)'
         required: true
@@ -78,10 +77,7 @@ jobs:
                   DEV_KERNEL="HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)" ;;
             a26)  DEV_NAME="Galaxy A26 5G"
                   DEV_BASE="Latest \`SM-A266B\` stock firmware"
-                  DEV_KERNEL="Custom kernel (\`platform/a26/img\`)" ;;
-            a17)  DEV_NAME="Galaxy A17 5G"
-                  DEV_BASE="Latest \`SM-A177B\` stock firmware"
-                  DEV_KERNEL="Custom kernel (\`platform/a17/img\`)" ;;
+                  DEV_KERNEL="HiggsBoson Kernel (\`platform/a26/img\`)" ;;
             *)    DEV_NAME="$DEVICE"
                   DEV_BASE=""
                   DEV_KERNEL="" ;;

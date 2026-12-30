@@ -1,8 +1,9 @@
-[ -f "$SCRPATH/img/boot.img" ] || ERROR_EXIT "boot.img not found - add the custom kernel images to platform/a26/img/ (see README.md there)"
+[ -f "$SCRPATH/img/boot.img" ] || ERROR_EXIT "boot.img not found in platform/a26/img"
+[ -f "$SCRPATH/img/dtbo.img" ] || ERROR_EXIT "dtbo.img not found in platform/a26/img"
+[ -f "$SCRPATH/img/vbmeta.img" ] || ERROR_EXIT "vbmeta.img not found in platform/a26/img"
 
-mkdir -p "$DIROUT"
+mkdir -p "$DIROUT" && cp -f "$SCRPATH/img/boot.img" "$SCRPATH/img/dtbo.img" "$SCRPATH/img/vbmeta.img" "$DIROUT/"
 
-cp -f "$SCRPATH/img/boot.img" "$DIROUT/"
-[ -f "$SCRPATH/img/dtbo.img" ]        && cp -f "$SCRPATH/img/dtbo.img" "$DIROUT/"
-[ -f "$SCRPATH/img/vbmeta.img" ]      && cp -f "$SCRPATH/img/vbmeta.img" "$DIROUT/"
-[ -f "$SCRPATH/img/vendor_boot.img" ] && cp -f "$SCRPATH/img/vendor_boot.img" "$DIROUT/"
+if [ -f "$SCRPATH/img/vendor_boot.img" ]; then
+    cp -f "$SCRPATH/img/vendor_boot.img" "$DIROUT/"
+fi
