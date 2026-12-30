@@ -1,0 +1,96 @@
+name: Publish Release From Artifact (A12s)
+run-name: Publishing ${{ inputs.tag }} from run ${{ inputs.run_id }}
+
+permissions:
+  actions: read
+  contents: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Source workflow run ID (with uploaded ROM artifact)'
+        required: true
+        default: '52683962244'
+      artifact_name:
+        description: 'Artifact name'
+        required: true
+        default: 'YAMUZI-UI-a12s-9.0'
+      tag:
+        description: 'Release tag'
+        required: true
+        default: '9.0-A12s-v1'
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Download ROM artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: artifact_dl
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare <2GB release parts
+        run: |
+          mkdir -p release_assets
+          ROM_ZIP=$(find artifact_dl -type f -name "*.zip" | head -n 1)
+          if [[ -z "$ROM_ZIP" ]]; then
+            echo "ROM zip not found in downloaded artifact:"
+            ls -laR artifact_dl
+            exit 1
+          fi
+          BASE_NAME=$(basename "$ROM_ZIP")
+          ls -lh "$ROM_ZIP"
+
+          split -b 1900M -d -a 3 --numeric-suffixes=1 "$ROM_ZIP" "release_assets/${BASE_NAME}."
+
+          ORIG_SHA=$(sha256sum "$ROM_ZIP" | awk '{print $1}')
+          printf '%s  %s\n' "$ORIG_SHA" "$BASE_NAME" > release_assets/ORIGINAL_SHA256.txt
+          (cd release_assets && sha256sum "$BASE_NAME".* > SHA256SUMS.txt)
+
+          ls -lh release_assets/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: YAMUZI UI 9.0 — Galaxy A12s
+          body: |
+            ## YAMUZI UI 9.0 — Galaxy A12s
+
+            - **Device:** Galaxy A12s (`SM-A127M`, Exynos 850)
+            - **Based on:** One UI 9 / `SM-A166B` port base
+            - **Kernel:** HiggsBoson Kernel 5.10 (`boot.img` + `dtbo.img`)
+            - **Build fingerprint / display ID:** `YAMUZI UI 9.0`
+
+            ### Downloads & assembling
+            The flashable ZIP is larger than GitHub's 2 GB asset limit, so it is attached as
+            byte-split parts: `YAMUZI-UI_*.zip.001`, `.zip.002`, ...
+
+            **1) Reassemble the parts** (download ALL `.001`, `.002`, ... into the same folder):
+
+            - **Linux / macOS:**
+              ```bash
+              cat YAMUZI-UI_a12s_v9.0_signed.zip.001 YAMUZI-UI_a12s_v9.0_signed.zip.002 YAMUZI-UI_a12s_v9.0_signed.zip.003 > YAMUZI-UI_a12s_v9.0_signed.zip
+              ```
+              (or simply: `cat YAMUZI-UI_*.zip.0* > YAMUZI-UI_a12s_v9.0_signed.zip`)
+
+            - **Windows (CMD):**
+              ```cmd
+              copy /b YAMUZI-UI_a12s_v9.0_signed.zip.001+YAMUZI-UI_a12s_v9.0_signed.zip.002+YAMUZI-UI_a12s_v9.0_signed.zip.003 YAMUZI-UI_a12s_v9.0_signed.zip
+              ```
+
+            **2) Check integrity:**
+            - `SHA256SUMS.txt` → SHA256 of each downloaded part
+            - `ORIGINAL_SHA256.txt` → SHA256 of the reassembled `.zip`
+
+            ### Flash instructions
+            Flash via Custom Recovery following the device guide.
+          files: release_assets/*
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
