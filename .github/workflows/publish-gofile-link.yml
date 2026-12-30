@@ -1,0 +1,137 @@
+name: Publish GoFile Link to Release (A12s)
+run-name: GoFile link for ${{ inputs.tag }}
+
+permissions:
+  actions: read
+  contents: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Source workflow run ID (with ROM artifact)'
+        required: true
+        default: '52683962244'
+      artifact_name:
+        description: 'Artifact name'
+        required: true
+        default: 'YAMUZI-UI-a12s-9.0'
+      tag:
+        description: 'Release tag to create/update'
+        required: true
+        default: '9.0-A12s-v1'
+      remove_parts:
+        description: 'Remove split .zip.00x assets after publishing GoFile link'
+        required: true
+        default: true
+        type: boolean
+
+jobs:
+  gofile:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Download ROM artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: artifact_dl
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload ROM to GoFile
+        id: gofile
+        env:
+          GOFILE_TOKEN: ${{ secrets.GOFILE_TOKEN }}
+          GOFILE_FOLDER_ID: ${{ secrets.GOFILE_FOLDER_ID }}
+        run: |
+          ROM_FILE=$(find artifact_dl -type f -name "*.zip" | head -n 1)
+          [[ -z "$ROM_FILE" ]] && { echo "No ROM zip found in artifact"; ls -laR artifact_dl; exit 1; }
+          ls -lh "$ROM_FILE"
+
+          if [[ -z "$GOFILE_TOKEN" ]]; then
+            echo "::warning::GOFILE_TOKEN not set - uploading as guest (files expire after ~10 days of inactivity)."
+          fi
+
+          SERVERS=$(curl -s https://api.gofile.io/servers | jq -r '.data.servers[].name' | head -n 5)
+          LINK=""
+          for SERVER in $SERVERS; do
+            echo "Trying GoFile server: $SERVER"
+            ARGS=(-sS --connect-timeout 30 --retry 2 -F "file=@${ROM_FILE}")
+            if [[ -n "$GOFILE_TOKEN" ]]; then
+              ARGS+=(-H "Authorization: Bearer ${GOFILE_TOKEN}")
+              if [[ -n "$GOFILE_FOLDER_ID" ]]; then
+                ARGS+=(-F "folderId=${GOFILE_FOLDER_ID}")
+              fi
+            fi
+            RESPONSE=$(curl "${ARGS[@]}" "https://${SERVER}.gofile.io/uploadFile" || true)
+            echo "$RESPONSE" > gofile-response.json
+            STATUS=$(echo "$RESPONSE" | jq -r '.status // empty' 2>/dev/null)
+            LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage // empty' 2>/dev/null)
+            if [[ "$STATUS" == "ok" && -n "$LINK" ]]; then
+              break
+            fi
+            echo "Server $SERVER failed: $(echo "$RESPONSE" | head -c 300)"
+            LINK=""
+          done
+
+          if [[ -z "$LINK" ]]; then
+            echo "::error::GoFile upload failed on all tried servers."
+            exit 1
+          fi
+
+          BASE_NAME=$(basename "$ROM_FILE")
+          SHA=$(sha256sum "$ROM_FILE" | awk '{print $1}')
+          mkdir -p release_assets
+          printf '%s  %s\n' "$SHA" "$BASE_NAME" > release_assets/SHA256SUMS.txt
+
+          echo "download_link=$LINK" >> "$GITHUB_OUTPUT"
+          echo "rom_name=$BASE_NAME" >> "$GITHUB_OUTPUT"
+          echo "rom_sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "GoFile link: $LINK"
+
+      - name: Publish GoFile link in the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LINK: ${{ steps.gofile.outputs.download_link }}
+          ROM_NAME: ${{ steps.gofile.outputs.rom_name }}
+          ROM_SHA: ${{ steps.gofile.outputs.rom_sha }}
+          TAG: ${{ inputs.tag }}
+          REMOVE_PARTS: ${{ inputs.remove_parts }}
+        run: |
+          {
+            echo "## YAMUZI UI 9.0 — Galaxy A12s"
+            echo ""
+            echo "- **Device:** Galaxy A12s (\`SM-A127M\`, Exynos 850)"
+            echo "- **Based on:** One UI 9 / \`SM-A166B\` port base"
+            echo "- **Kernel:** HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)"
+            echo "- **Display ID:** \`YAMUZI UI 9.0 [CP2A.260605.016.A166BXXSBEZK3]\`"
+            echo ""
+            echo "### Download"
+            echo ""
+            echo "**GoFile (arquivo único, sem split):**"
+            echo ""
+            echo "$LINK"
+            echo ""
+            echo "- Arquivo: \`$ROM_NAME\`"
+            echo "- SHA256: \`$ROM_SHA\`"
+            echo "- Confira com \`SHA256SUMS.txt\` anexado abaixo."
+            echo ""
+            echo "### Flash"
+            echo "Flash via Custom Recovery seguindo o guia do dispositivo."
+          } > new_body.md
+
+          gh release create "$TAG" --title "YAMUZI UI 9.0 — Galaxy A12s" --notes-file new_body.md 2>/dev/null \
+            || gh release edit "$TAG" --title "YAMUZI UI 9.0 — Galaxy A12s" --notes-file new_body.md
+
+          gh release upload "$TAG" release_assets/SHA256SUMS.txt --clobber
+
+          if [[ "$REMOVE_PARTS" == "true" ]]; then
+            for ASSET in $(gh release view "$TAG" --json assets --jq '.assets[].name' | grep -E '(\.zip\.[0-9]{3}$|ORIGINAL_SHA256\.txt$)' || true); do
+              echo "Removing asset: $ASSET"
+              gh release delete-asset "$TAG" "$ASSET" -y
+            done
+          fi
+
+          echo "=== Final release ==="
+          gh release view "$TAG" --json url,isDraft,assets --jq '.url, (.isDraft|tostring), (.assets[].name)'

@@ -83,59 +83,77 @@ jobs:
           path: out/*.zip
           if-no-files-found: error
 
-      - name: Split ROM ZIP into <2GB parts for release
+      - name: Upload ROM to GoFile
+        id: gofile
+        continue-on-error: true
+        env:
+          GOFILE_TOKEN: ${{ secrets.GOFILE_TOKEN }}
+          GOFILE_FOLDER_ID: ${{ secrets.GOFILE_FOLDER_ID }}
         run: |
-          mkdir -p release_assets
-          ROM_ZIP=$(ls out/*.zip | head -n 1)
-          if [[ -z "$ROM_ZIP" ]]; then
+          ROM_FILE=$(ls out/*.zip | head -n 1)
+          if [[ -z "$ROM_FILE" ]]; then
             echo "No ROM zip found in out/"
             exit 1
           fi
-          BASE_NAME=$(basename "$ROM_ZIP")
-          # GitHub release assets are limited to 2GB each -> 1900 MiB parts
-          split -b 1900M -d -a 3 --numeric-suffixes=1 "$ROM_ZIP" "release_assets/${BASE_NAME}."
-          # Checksums of parts and of the original zip
-          ORIG_SHA=$(sha256sum "$ROM_ZIP" | awk '{print $1}')
-          printf '%s  %s\n' "$ORIG_SHA" "$BASE_NAME" > release_assets/ORIGINAL_SHA256.txt
-          (cd release_assets && sha256sum "$BASE_NAME".* > SHA256SUMS.txt)
-          ls -lh release_assets/
+
+          SERVERS=$(curl -s https://api.gofile.io/servers | jq -r '.data.servers[].name' | head -n 5)
+          LINK=""
+          for SERVER in $SERVERS; do
+            echo "Trying GoFile server: $SERVER"
+            ARGS=(-s --connect-timeout 30 -F "file=@${ROM_FILE}")
+            if [[ -n "$GOFILE_TOKEN" ]]; then
+              ARGS+=(-H "Authorization: Bearer ${GOFILE_TOKEN}")
+              if [[ -n "$GOFILE_FOLDER_ID" ]]; then
+                ARGS+=(-F "folderId=${GOFILE_FOLDER_ID}")
+              fi
+            fi
+            RESPONSE=$(curl "${ARGS[@]}" "https://${SERVER}.gofile.io/uploadFile")
+            LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage // empty')
+            if [[ -n "$LINK" ]]; then
+              break
+            fi
+            echo "Server $SERVER failed: $(echo "$RESPONSE" | head -c 300)"
+          done
+
+          echo "download_link=$LINK" >> "$GITHUB_OUTPUT"
+          echo "GoFile link: $LINK"
+          if [[ -z "$GOFILE_TOKEN" ]]; then
+            echo "::warning::Uploaded to GoFile as guest (no GOFILE_TOKEN secret). Guest files expire after ~10 days of inactivity."
+          fi
+
+      - name: Build release notes body
+        env:
+          LINK: ${{ steps.gofile.outputs.download_link }}
+        run: |
+          ROM_ZIP=$(ls out/*.zip | head -n 1)
+          SHA=$(sha256sum "$ROM_ZIP" | awk '{print $1}')
+          SIZE=$(ls -lh "$ROM_ZIP" | awk '{print $5}')
+          {
+            echo "## YAMUZI UI 9.0 — Galaxy A12s"
+            echo ""
+            echo "- **Device:** Galaxy A12s (\`SM-A127M\`, Exynos 850)"
+            echo "- **Based on:** One UI 9 / \`SM-A166B\` port base"
+            echo "- **Kernel:** HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)"
+            echo ""
+            if [[ -n "$LINK" ]]; then
+              echo "### Download"
+              echo ""
+              echo "**GoFile (single ZIP, ~${SIZE}):** $LINK"
+              echo ""
+              echo "SHA256: \`${SHA}\`"
+            fi
+            echo ""
+            echo "### Flash instructions"
+            echo "Flash via Custom Recovery following the device guide."
+          } > release_body.md
+          cat release_body.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: YAMUZI UI 9.0 — Galaxy A12s
-          body: |
-            ## YAMUZI UI 9.0 — Galaxy A12s
-
-            - **Device:** Galaxy A12s (`SM-A127M`, Exynos 850)
-            - **Based on:** One UI 9 / `SM-A166B` port base
-            - **Kernel:** HiggsBoson Kernel 5.10 (`boot.img` + `dtbo.img`)
-
-            ### Downloads & assembling
-            Because the flashable ZIP exceeds GitHub's 2 GB asset limit, the ROM is attached as
-            byte-split parts (`.zip.001`, `.zip.002`, ...).
-
-            **Reassemble before flashing:**
-
-            - **Linux / macOS:** put all `.001`, `.002`... files in the same folder and run:
-              ```bash
-              cat YAMUZI-UI_*.zip.* > YAMUZI-UI_a12s_v9.0_signed.zip
-              ```
-            - **Windows (CMD):**
-              ```cmd
-              copy /b YAMUZI-UI_a12s_v9.0_signed.zip.001+YAMUZI-UI_a12s_v9.0_signed.zip.002+... YAMUZI-UI_a12s_v9.0_signed.zip
-              ```
-              (list every part with `+` between them, or just use the single-file **Artifact** below)
-
-            - **Full single ZIP (no split needed):** download the build **Artifact**
-              (`YAMUZI-UI-a12s-9.0`) from the workflow run.
-            - **Integrity:** `SHA256SUMS.txt` covers each part; `ORIGINAL_SHA256.txt` is the
-              SHA256 of the reassembled `.zip`.
-
-            ### Flash instructions
-            Flash via Custom Recovery following the device guide.
-          files: release_assets/*
+          body_path: release_body.md
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
