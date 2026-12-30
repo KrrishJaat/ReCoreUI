@@ -56,7 +56,12 @@ DEVICE_HAVE_NPU="false"                            # Device have NPU
 ### Build Properties
 DEVICE_FIRST_API_VERSION="15"                  # ro.vendor.build.version.release
 DEVICE_FIRST_SDK_VERSION="35"                  # ro.vendor.build.version.sdk
-DEVICE_VNDK_VERSION="35"                      # VNDK version
+# A26 uses its OWN stock firmware as the base (MODEL == STOCK_MODEL), so the
+# firmware's native VNDK is already correct. Do NOT force a higher VNDK here:
+# the build patches in com.android.vndk.v<DEVICE_VNDK_VERSION>.apex from
+# blobs/vndk/v<N>/, and the repo only ships up to v33. Leave it empty to
+# keep the stock VNDK (33 on this firmware) and skip the apex patch entirely.
+DEVICE_VNDK_VERSION=""
 DEVICE_SINGLE_SYSTEM_IMAGE="essi"                 # ro.product.system.device
 
 ### External
