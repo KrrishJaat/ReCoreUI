@@ -21,8 +21,12 @@ FILESYSTEM="erofs"
 
 # Optional extra debloat. Add exact app directory names from the size report.
 # Removing an app also removes its functionality. Leave empty to keep defaults.
-DEVICE_EXTRA_BLOAT_TARGETS=()
-# Example format: DEVICE_EXTRA_BLOAT_TARGETS=("AppDirectoryName")
+DEVICE_EXTRA_BLOAT_TARGETS=(
+    "SamsungSmartSuggestions"
+    "Velvet"
+    "Chrome"
+    "Duo"
+)
 
 
 #
