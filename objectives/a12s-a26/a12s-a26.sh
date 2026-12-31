@@ -19,6 +19,11 @@ EXTRA_FIRMWARE="S948BXXS4AZHM/S948BOWO4AZHM/S948BXXS4AZHM"
 # Output
 FILESYSTEM="erofs"
 
+# Optional extra debloat. Add exact app directory names from the size report.
+# Removing an app also removes its functionality. Leave empty to keep defaults.
+DEVICE_EXTRA_BLOAT_TARGETS=()
+# Example format: DEVICE_EXTRA_BLOAT_TARGETS=("AppDirectoryName")
+
 
 #
 # The following values are auto genarated by auto_gen.sh.

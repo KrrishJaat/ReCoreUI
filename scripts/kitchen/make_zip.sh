@@ -128,6 +128,40 @@ CREATE_FLASHABLE_ZIP()
 }
 
 
+REPORT_SUPER_SIZE()
+{
+    local part image size part_path base folder
+    local -a app_dirs=() scan_dirs=()
+
+    LOG_INFO "Rebuilt partition image sizes (bytes):"
+    for part in "${VALID_PARTITIONS[@]}"; do
+        image="$DIROUT/$part.img"
+        size=$(stat -c%s "$image")
+        printf '    %12s  %s\n' "$size" "$part"
+    done
+
+    for part in system product system_ext; do
+        part_path=$(GET_PARTITION_PATH "$part" 2>/dev/null) || continue
+        scan_dirs+=("$part_path")
+        for base in app priv-app; do
+            [[ -d "$part_path/$base" ]] || continue
+            for folder in "$part_path/$base"/*; do
+                [[ -d "$folder" && ! -L "$folder" ]] && app_dirs+=("$folder")
+            done
+        done
+    done
+
+    if (( ${#app_dirs[@]} )); then
+        LOG_INFO "Largest app directories before compression (KiB):"
+        du -sk -- "${app_dirs[@]}" 2>/dev/null | sort -nr | sed -n '1,25p'
+    fi
+
+    if (( ${#scan_dirs[@]} )); then
+        LOG_INFO "Largest files before compression (bytes):"
+        find "${scan_dirs[@]}" -type f -printf '%s\t%p\n' 2>/dev/null | sort -nr | sed -n '1,20p'
+    fi
+}
+
 BUILD_SUPER_IMAGE()
 {
     local CONFIG_FILE="$WORKDIR/$STOCK_MODEL/unpack.conf"
@@ -151,7 +185,10 @@ BUILD_SUPER_IMAGE()
         fi
     done
 
-    (( CURRENT_TOTAL_SIZE > GROUP_SIZE )) && ERROR_EXIT "Partition sizes ($CURRENT_TOTAL_SIZE) exceed group limit ($GROUP_SIZE). Please try to reduce size."
+    if (( CURRENT_TOTAL_SIZE > GROUP_SIZE )); then
+        REPORT_SUPER_SIZE
+        ERROR_EXIT "Partition sizes ($CURRENT_TOTAL_SIZE) exceed group limit ($GROUP_SIZE) by $((CURRENT_TOTAL_SIZE - GROUP_SIZE)) bytes."
+    fi
 
     # Build the argument list for lpmake
     # https://android.googlesource.com/platform/system/extras/+/master/partition_tools/

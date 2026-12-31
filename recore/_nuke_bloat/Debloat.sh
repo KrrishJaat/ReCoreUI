@@ -253,6 +253,12 @@ SILENT REMOVE "system" "lib64/android.security.securekeygeneration-ndk.so"
 SILENT REMOVE "system" "lib64/libssu_keystore2.so"
 
 
+# Optional device-specific app directory names, supplied by the objective.
+# Names are matched exactly (case-insensitively) in app and priv-app.
+if (( ${#DEVICE_EXTRA_BLOAT_TARGETS[@]} )); then
+    BLOAT_TARGETS+=("${DEVICE_EXTRA_BLOAT_TARGETS[@]}")
+fi
+
 NUKE_BLOAT "${BLOAT_TARGETS[@]}"
 
 # Remove stock recovery scripts
