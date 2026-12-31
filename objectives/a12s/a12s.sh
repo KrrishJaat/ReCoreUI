@@ -7,9 +7,9 @@ STOCK_MODEL="SM-A127M"
 STOCK_CSC="ZTO"
 
 # Source firmware details for download
-MODEL="SM-A166B"
+MODEL="SM-A266B"
 CSC="BOG"
-PORT_FIRMWARE="A166BXXSBEZK3"
+PORT_FIRMWARE=""
 
 # Extra firmware (Optional) details for download
 EXTRA_MODEL="SM-S948B"
