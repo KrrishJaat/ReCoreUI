@@ -23,9 +23,6 @@ on:
         description: 'Release tag (e.g. 9.0-A12s-v1)'
         required: true
         default: '9.0-A12s-v1'
-  push:
-    tags:
-      - '9.0-*'
 
 jobs:
   release:
