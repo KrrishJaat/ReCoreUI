@@ -18,6 +18,7 @@ on:
           - a12s-a17
           - a12s-a26
           - a12s-a36
+          - a12s-a37
       tag:
         description: 'Release tag (e.g. 9.0-A12s-v1)'
         required: true
@@ -89,6 +90,9 @@ jobs:
                   DEV_KERNEL="HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)" ;;
             a12s-a36) DEV_NAME="Galaxy A12s (base A36 5G)"
                   DEV_BASE="Latest \`SM-A366E\` stock firmware"
+                  DEV_KERNEL="HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)" ;;
+            a12s-a37) DEV_NAME="Galaxy A12s (base A37 5G)"
+                  DEV_BASE="Latest \`SM-A376B\` stock firmware"
                   DEV_KERNEL="HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)" ;;
             *)    DEV_NAME="$DEVICE"
                   DEV_BASE=""
