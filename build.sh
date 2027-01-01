@@ -301,6 +301,11 @@ _BUILD_ROM()
         done < <(find "$LAYER" -type d -name "*.img" -print0)
     done
 
+    # Later layers can copy apps back after the initial debloat.
+    if (( ${#DEVICE_EXTRA_BLOAT_TARGETS[@]} )); then
+        NUKE_BLOAT "${DEVICE_EXTRA_BLOAT_TARGETS[@]}"
+    fi
+
     _APKTOOL_PATCH || ERROR_EXIT "APK/JAR patching failed"
     REPACK_ROM "$FILESYSTEM" || ERROR_EXIT "Repack failed"
 
