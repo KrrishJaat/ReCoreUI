@@ -27,7 +27,7 @@ To provide a modular, device-adaptive One UI port framework that can patch suppo
 | --- | --- | --- | --- | --- |
 | Galaxy A12s | SM-A127M | Exynos 850 | `a12s` | `objectives/a12s` |
 
-> **Port base:** `SM-A166B` · **Extra firmware:** `SM-S948B`
+> **Port bases:** `SM-A176B` (A17 5G), `SM-A266B` (A26 5G), `SM-A366E` (A36 5G) · **Extra firmware:** `SM-S948B`
 
 ---
 

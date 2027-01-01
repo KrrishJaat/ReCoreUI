@@ -14,6 +14,7 @@ on:
           - a17
           - a12s-a17
           - a12s-a26
+          - a12s-a36
       upload_cloud:
         description: 'Upload ROM to cloud (GoFile)'
         required: false
