@@ -126,8 +126,8 @@ FETCH_FW() {
     )
 
     if echo "$VERSION_XML" | grep -q '<latest'; then
-        ANDROID_VERSION=$(echo "$VERSION_XML" | grep -oP '<latest o="\K\d+' | head -1)
-        LATEST_VERSION=$(echo "$VERSION_XML" | grep -oP '<latest o="\d+">\K[^<]+' | head -1)
+        ANDROID_VERSION=$(echo "$VERSION_XML" | grep -oP '<latest o=["\x27]\K\d+' | head -1)
+        LATEST_VERSION=$(echo "$VERSION_XML" | grep -oP '<latest o=["\x27]\d+["\x27]?>\K[^<]+' | head -1)
     fi
 
     if [[ -n "$REQUESTED_VERSION" ]]; then
