@@ -26,6 +26,8 @@ DEVICE_EXTRA_BLOAT_TARGETS=(
     "Velvet"
     "Chrome"
     "Duo"
+    "MediaSearch"
+    "OCRDataProvider"
 )
 
 
