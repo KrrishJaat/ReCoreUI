@@ -31,8 +31,8 @@ else
         ADD_PATCH "framework.jar" \
             "$SCRPATH/patches/Disable-QHD-Resolution-Support.sh"
 
-        ADD_FROM_FW "dm1q" "system" "bin/bootanimation"
-        ADD_FROM_FW "dm1q" "system" "bin/surfaceflinger"
+        ADD_FROM_FW "stock" "system" "bin/bootanimation"
+        ADD_FROM_FW "stock" "system" "bin/surfaceflinger"
     else
         LOG_INFO "Device and source both do not support QHD res. Ignoring..."
     fi
