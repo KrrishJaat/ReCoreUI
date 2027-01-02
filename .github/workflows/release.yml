@@ -19,6 +19,7 @@ on:
           - a12s-a26
           - a12s-a36
           - a12s-a37
+          - m12
       tag:
         description: 'Release tag (e.g. 9.0-A12s-v1)'
         required: true
@@ -91,6 +92,9 @@ jobs:
             a12s-a37) DEV_NAME="Galaxy A12s (base A37 5G)"
                   DEV_BASE="Latest \`SM-A376B\` stock firmware"
                   DEV_KERNEL="HiggsBoson Kernel 5.10 (\`boot.img\` + \`dtbo.img\`)" ;;
+            m12)  DEV_NAME="Galaxy M12"
+                  DEV_BASE="One UI 9 / \`SM-S948B\` port base"
+                  DEV_KERNEL="HiggsBoson Kernel 5.10 (\`platform/m12/img\`)" ;;
             *)    DEV_NAME="$DEVICE"
                   DEV_BASE=""
                   DEV_KERNEL="" ;;
