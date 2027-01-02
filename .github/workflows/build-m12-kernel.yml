@@ -1,0 +1,112 @@
+name: Build M12 HiggsBoson 5.10 kernel images
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/9.0
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm device-tree-compiler \
+            gcc-aarch64-linux-gnu bc bison flex libssl-dev liblz4-tool python3
+
+      - name: Clone HiggsBoson 5.10 Exynos 850 kernel
+        run: |
+          git clone --depth 1 https://github.com/rsuntk/android_kernel_samsung_exynos850-5.10.git kernel
+
+      - name: Prepare M12 defconfig and DTBO config
+        working-directory: kernel
+        run: |
+          cp arch/arm64/configs/exynos850-a12snsxx_defconfig \
+             arch/arm64/configs/exynos850-m12nsxx_defconfig
+          sed -i \
+            -e 's|CONFIG_BUILD_ARM64_DTBO_CFG="arch/arm64/configs/dtbo/a12s.cfg"|CONFIG_BUILD_ARM64_DTBO_CFG="arch/arm64/configs/dtbo/m12.cfg"|' \
+            -e '/CONFIG_EXYNOS_DECON_LCD_.*_A12S/d' \
+            -e '/CONFIG_EXYNOS_DECON_LCD_A12S_BLIC_DUAL/d' \
+            arch/arm64/configs/exynos850-m12nsxx_defconfig
+          cat >> arch/arm64/configs/exynos850-m12nsxx_defconfig <<'EOF'
+          CONFIG_EXYNOS_DECON_LCD_ILI9882N_M12S=y
+          CONFIG_EXYNOS_DECON_LCD_NT36675_M12=y
+          CONFIG_EXYNOS_DECON_LCD_ILI7806S_M12=y
+          CONFIG_SENSORS_A96T3X6_M12_ALL=y
+          CONFIG_EROFS_FS=y
+          CONFIG_EROFS_FS_ZIP=y
+          EOF
+          cat > arch/arm64/configs/dtbo/m12.cfg <<'EOF'
+          # global options
+              page_size=2048
+              id=0x0
+              rev=0x0
+
+          samsung/m12/m12_eur_open_w00_r00.dtbo
+              custom0=0x0
+              custom1=0x0
+
+          samsung/m12/m12_eur_open_w00_r01.dtbo
+              custom0=0x1
+              custom1=0x20
+          EOF
+
+      - name: Build kernel Image
+        working-directory: kernel
+        run: |
+          make O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- exynos850-m12nsxx_defconfig
+          make O=out ARCH=arm64 CC=clang LD=ld.lld LLVM=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- -j$(nproc) Image
+          ls -lh out/arch/arm64/boot/Image
+
+      - name: Build M12 DTBO overlays
+        working-directory: kernel
+        run: |
+          mkdir -p out/dtbo
+          dtc -@ -I dts -O dtb \
+            -o out/dtbo/m12_eur_open_w00_r00.dtbo \
+            arch/arm64/boot/dts/samsung/m12/m12_eur_open_w00_r00.dts
+          dtc -@ -I dts -O dtb \
+            -o out/dtbo/m12_eur_open_w00_r01.dtbo \
+            arch/arm64/boot/dts/samsung/m12/m12_eur_open_w00_r01.dts
+          ls -lh out/dtbo/
+
+      - name: Pack boot.img, dtbo.img, vbmeta.img
+        run: |
+          mkdir -p platform/m12/img
+          python3 - <<'PY'
+          import struct
+          boot = open('platform/a12s/img/boot.img', 'rb').read()
+          kernel_size = struct.unpack_from('<I', boot, 8)[0]
+          ramdisk_size = struct.unpack_from('<I', boot, 16)[0]
+          page = 2048
+          off = page + ((kernel_size + page - 1) // page) * page
+          open('/tmp/m12-ramdisk.cpio.gz', 'wb').write(boot[off:off + ramdisk_size])
+          PY
+          python3 scripts/kernel/pack_boot.py \
+            --kernel kernel/out/arch/arm64/boot/Image \
+            --ramdisk /tmp/m12-ramdisk.cpio.gz \
+            --cmdline 'androidboot.hardware=s5e3830 androidboot.selinux=enforce loop.max_part=7' \
+            --name SRPTJ05C009 \
+            --out platform/m12/img/boot.img
+          python3 scripts/kernel/make_dtbo.py \
+            --entry kernel/out/dtbo/m12_eur_open_w00_r00.dtbo,0x0,0x0,0x0,0x0 \
+            --entry kernel/out/dtbo/m12_eur_open_w00_r01.dtbo,0x0,0x0,0x1,0x20 \
+            --out platform/m12/img/dtbo.img
+          cp platform/a12s/img/vbmeta.img platform/m12/img/vbmeta.img
+          ls -lh platform/m12/img/
+
+      - name: Upload M12 kernel images
+        uses: actions/upload-artifact@v4
+        with:
+          name: m12-kernel-images
+          path: platform/m12/img/*
